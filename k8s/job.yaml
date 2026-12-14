@@ -1,0 +1,18 @@
+# One-time task: add starting votes to the database
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-votes
+  namespace: catsdogs
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: seed
+          image: rkaran11/cats-vs-dogs:1.0
+          command: ["node", "tasks.js", "seed"]
+          envFrom:
+            - configMapRef: { name: catsdogs-config }
+            - secretRef: { name: catsdogs-db }

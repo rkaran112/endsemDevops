@@ -1,0 +1,8 @@
+replicaCount: 2
+image:
+  repository: rkaran11/cats-vs-dogs
+  tag: "2.0"
+title: "Cats vs Dogs"
+db:
+  user: appuser
+  password: sample-password   # sample only; override with --set db.password=...

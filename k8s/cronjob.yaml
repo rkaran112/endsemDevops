@@ -1,0 +1,22 @@
+# Scheduled data cleanup: delete votes older than RETENTION_HOURS
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup-votes
+  namespace: catsdogs
+spec:
+  schedule: "*/2 * * * *"      # every 2 minutes (for the demo)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: rkaran11/cats-vs-dogs:1.0
+              command: ["node", "tasks.js", "cleanup"]
+              envFrom:
+                - configMapRef: { name: catsdogs-config }
+                - secretRef: { name: catsdogs-db }

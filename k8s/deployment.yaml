@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catsdogs
+  namespace: catsdogs
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: catsdogs }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0        # no downtime during updates
+  template:
+    metadata:
+      labels: { app: catsdogs }
+    spec:
+      containers:
+        - name: catsdogs
+          image: rkaran11/cats-vs-dogs:1.0
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef: { name: catsdogs-config }
+            - secretRef: { name: catsdogs-db }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: 3000 }
+          livenessProbe:
+            httpGet: { path: /health, port: 3000 }
+            initialDelaySeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6

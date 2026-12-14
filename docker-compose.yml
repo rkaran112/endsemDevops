@@ -1,0 +1,33 @@
+services:
+  app:
+    build: ./app
+    image: rkaran11/cats-vs-dogs:compose
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: mongo
+      DB_USER: ${DB_USER:-appuser}
+      DB_PASSWORD: ${DB_PASSWORD:-sample-password}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [appnet]
+
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER:-appuser}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD:-sample-password}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 20
+    networks: [appnet]
+
+networks:
+  appnet:
+
+volumes:
+  mongo-data:

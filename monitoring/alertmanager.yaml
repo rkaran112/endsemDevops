@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+data:
+  alertmanager.yml: |
+    route:
+      receiver: ops-team
+      group_by: [alertname]
+      group_wait: 5s
+      group_interval: 10s
+      repeat_interval: 1h
+    receivers:
+      - name: ops-team
+        webhook_configs:
+          - url: http://ops-notifier:5001/
+            send_resolved: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: alertmanager }
+  template:
+    metadata:
+      labels: { app: alertmanager }
+    spec:
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:v0.27.0
+          ports:
+            - containerPort: 9093
+          volumeMounts:
+            - { name: config, mountPath: /etc/alertmanager }
+      volumes:
+        - name: config
+          configMap: { name: alertmanager-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  selector: { app: alertmanager }
+  ports:
+    - port: 9093
+---
+# Operations team notification channel: a small webhook that logs every alert
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ops-notifier
+  namespace: monitoring
+data:
+  notify.js: |
+    require('http').createServer((req, res) => {
+      let body = '';
+      req.on('data', (d) => (body += d));
+      req.on('end', () => {
+        for (const a of JSON.parse(body || '{}').alerts || []) {
+          console.log(`[${new Date().toISOString()}] ${a.status.toUpperCase()} ${a.labels.alertname} - ${a.annotations.summary}`);
+        }
+        res.end('ok');
+      });
+    }).listen(5001, () => console.log('Ops notifier listening on 5001'));
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-notifier
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: ops-notifier }
+  template:
+    metadata:
+      labels: { app: ops-notifier }
+    spec:
+      containers:
+        - name: notifier
+          image: rkaran11/cats-vs-dogs:1.0
+          command: ["node", "/scripts/notify.js"]
+          volumeMounts:
+            - { name: script, mountPath: /scripts }
+      volumes:
+        - name: script
+          configMap: { name: ops-notifier }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ops-notifier
+  namespace: monitoring
+spec:
+  selector: { app: ops-notifier }
+  ports:
+    - port: 5001

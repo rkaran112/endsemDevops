@@ -1,0 +1,10 @@
+# Non-sensitive settings
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catsdogs-config
+  namespace: catsdogs
+data:
+  APP_TITLE: "Cats vs Dogs"
+  DB_HOST: "mongo"
+  RETENTION_HOURS: "24"

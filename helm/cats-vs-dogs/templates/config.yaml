@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  APP_TITLE: {{ .Values.title | quote }}
+  DB_HOST: {{ .Release.Name }}-mongo
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-db
+type: Opaque
+stringData:
+  DB_USER: {{ .Values.db.user | quote }}
+  DB_PASSWORD: {{ .Values.db.password | quote }}

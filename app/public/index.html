@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats vs Dogs</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, sans-serif; background: #f4f6fb; color: #1d2440; text-align: center; }
+  header { background: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #274a96; }
+  header img { height: 56px; }
+  header span { font-weight: 600; color: #274a96; }
+  h1 { margin: 36px 0 6px; font-size: 40px; }
+  .cards { display: flex; justify-content: center; gap: 28px; margin: 28px; flex-wrap: wrap; }
+  .card { background: #fff; border-radius: 16px; padding: 28px; width: 260px; box-shadow: 0 6px 20px #1d244018; }
+  .emoji { font-size: 76px; }
+  .count { font-size: 44px; font-weight: 700; margin: 6px 0 14px; }
+  button { border: 0; border-radius: 8px; padding: 12px 26px; font-size: 16px; color: #fff; background: #274a96; cursor: pointer; }
+  .dog button { background: #b8862b; }
+  footer { margin-top: 20px; color: #5b6380; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="Christ University"><span>R.Karan 5MCA-B, 2547241</span></header>
+<h1 id="title">Cats vs Dogs</h1>
+<p>Vote for your favourite</p>
+<div class="cards">
+  <div class="card"><div class="emoji">&#128049;</div><div class="count" id="cats">0</div><button onclick="vote('cats')">Vote Cats</button></div>
+  <div class="card dog"><div class="emoji">&#128054;</div><div class="count" id="dogs">0</div><button onclick="vote('dogs')">Vote Dogs</button></div>
+</div>
+<footer>Version <b id="version">-</b> &middot; served by pod <b id="pod">-</b></footer>
+<script>
+async function refresh() {
+  const d = await (await fetch('/api/votes')).json();
+  for (const k of ['cats', 'dogs', 'version', 'pod', 'title']) document.getElementById(k).textContent = d[k];
+}
+async function vote(choice) {
+  await fetch('/api/vote/' + choice, { method: 'POST' });
+  refresh();
+}
+refresh();
+</script>
+</body>
+</html>

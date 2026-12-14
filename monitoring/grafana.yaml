@@ -1,0 +1,278 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-provisioning
+  namespace: monitoring
+data:
+  datasource.yml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prom
+        type: prometheus
+        url: http://prometheus:9090
+        isDefault: true
+  dashboards.yml: |
+    apiVersion: 1
+    providers:
+      - name: default
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard
+  namespace: monitoring
+data:
+  catsdogs.json: |
+    {
+     "uid": "catsdogs",
+     "title": "Cats vs Dogs Monitoring",
+     "refresh": "5s",
+     "time": {
+      "from": "now-15m",
+      "to": "now"
+     },
+     "schemaVersion": 39,
+     "panels": [
+      {
+       "id": 1,
+       "title": "Available Pods",
+       "type": "stat",
+       "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short"
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "expr": "kube_deployment_status_replicas_available{namespace=\"catsdogs\",deployment=\"catsdogs\"}",
+         "legendFormat": "ready",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 2,
+       "title": "Request Rate (req/s)",
+       "type": "stat",
+       "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "reqps"
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "expr": "sum(rate(http_requests_total[30s]))",
+         "legendFormat": "requests",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "title": "Firing Alerts",
+       "type": "stat",
+       "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short"
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+         "legendFormat": "alerts",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 4,
+       "title": "CPU Usage (cores)",
+       "type": "timeseries",
+       "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short"
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "expr": "rate(process_cpu_seconds_total{job=\"catsdogs\"}[30s])",
+         "legendFormat": "{{pod}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 5,
+       "title": "Memory Consumption",
+       "type": "timeseries",
+       "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "bytes"
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "expr": "process_resident_memory_bytes{job=\"catsdogs\"}",
+         "legendFormat": "{{pod}}",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 6,
+       "title": "Pod Availability",
+       "type": "timeseries",
+       "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short"
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "expr": "kube_deployment_status_replicas_available{namespace=\"catsdogs\",deployment=\"catsdogs\"}",
+         "legendFormat": "available pods",
+         "refId": "A"
+        }
+       ]
+      },
+      {
+       "id": 7,
+       "title": "Requests per Pod (req/s)",
+       "type": "timeseries",
+       "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "reqps"
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "expr": "rate(http_requests_total[30s])",
+         "legendFormat": "{{pod}}",
+         "refId": "A"
+        }
+       ]
+      }
+     ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: grafana }
+  template:
+    metadata:
+      labels: { app: grafana }
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.1.0
+          env:
+            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "true" }
+            - { name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: "Viewer" }
+          ports:
+            - containerPort: 3000
+          volumeMounts:
+            - { name: provisioning, mountPath: /etc/grafana/provisioning/datasources/datasource.yml, subPath: datasource.yml }
+            - { name: provisioning, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yml, subPath: dashboards.yml }
+            - { name: dashboard, mountPath: /var/lib/grafana/dashboards }
+      volumes:
+        - name: provisioning
+          configMap: { name: grafana-provisioning }
+        - name: dashboard
+          configMap: { name: grafana-dashboard }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  selector: { app: grafana }
+  ports:
+    - port: 3000
