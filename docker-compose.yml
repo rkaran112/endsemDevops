@@ -1,6 +1,9 @@
 services:
   app:
-    build: ./app
+    build:
+      context: ./app
+      args:
+        APP_VERSION: "2.0"
     image: rkaran11/cats-vs-dogs:compose
     ports:
       - "3000:3000"

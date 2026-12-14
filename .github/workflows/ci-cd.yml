@@ -17,8 +17,8 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Install dependencies
@@ -36,7 +36,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: self-hosted         # this PC (already logged in to Docker Hub)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build versioned image
         shell: cmd
         run: docker build --build-arg APP_VERSION=2.%GITHUB_RUN_NUMBER% -t %IMAGE%:2.%GITHUB_RUN_NUMBER% -t %IMAGE%:latest app
