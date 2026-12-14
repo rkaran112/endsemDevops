@@ -19,6 +19,9 @@ spec:
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-db, key: DB_USER } }
             - name: MONGO_INITDB_ROOT_PASSWORD
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-db, key: DB_PASSWORD } }
+          readinessProbe:
+            tcpSocket: { port: 27017 }
+            initialDelaySeconds: 5
           resources:
             requests: { cpu: 100m, memory: 200Mi }
             limits: { cpu: 500m, memory: 500Mi }
