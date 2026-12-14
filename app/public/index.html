@@ -28,11 +28,13 @@
   <div class="card"><div class="emoji">&#128049;</div><div class="count" id="cats">0</div><button onclick="vote('cats')">Vote Cats</button></div>
   <div class="card dog"><div class="emoji">&#128054;</div><div class="count" id="dogs">0</div><button onclick="vote('dogs')">Vote Dogs</button></div>
 </div>
+<p>Total votes: <b id="total">0</b></p>
 <footer>Version <b id="version">-</b> &middot; served by pod <b id="pod">-</b></footer>
 <script>
 async function refresh() {
   const d = await (await fetch('/api/votes')).json();
   for (const k of ['cats', 'dogs', 'version', 'pod', 'title']) document.getElementById(k).textContent = d[k];
+  document.getElementById('total').textContent = d.cats + d.dogs;
 }
 async function vote(choice) {
   await fetch('/api/vote/' + choice, { method: 'POST' });
